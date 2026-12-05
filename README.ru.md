@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
+    <img src="docs/hero-light.png" alt="Strawberry Remote — now playing with the cover and the list of playlists on an Android phone" width="100%">
+  </picture>
+</p>
+
 [English](README.md) · **Русский**
 
 Сделано с [Claude Code](https://claude.com/claude-code): ИИ-агент Anthropic для программирования — мой напарник в этом проекте.
