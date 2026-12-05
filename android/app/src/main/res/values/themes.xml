@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Remote" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <color name="bg">#0A0D10</color>
+    <color name="icon_bg">#0A0D10</color>
+    <color name="icon_wave">#FF3B4E</color>
+</resources>

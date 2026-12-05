@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="22dp"
+        android:left="24dp"
+        android:right="24dp"
+        android:top="26dp"
+        android:drawable="@drawable/ic_launcher_monochrome" />
+    <item android:drawable="@drawable/ic_waves" />
+</layer-list>

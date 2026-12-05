@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strawberry (from Strawberry, GPL-3.0) with remote-control waves above it, red as in the cyberpunk theme. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="22dp"
+        android:left="24dp"
+        android:right="24dp"
+        android:top="26dp"
+        android:drawable="@drawable/strawberry_big" />
+    <item android:drawable="@drawable/ic_waves" />
+</layer-list>

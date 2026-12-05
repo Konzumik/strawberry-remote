@@ -1,0 +1,47 @@
+{
+  "cyberpunk": {
+    "title": "Arasaka",
+    "dark": true,
+    "bg": "#0a0d10",
+    "surface": "#11161b",
+    "line": "#5a1620",
+    "primary": "#ff3b4e",
+    "on_primary": "#0a0d10",
+    "secondary": "#5ef6ff",
+    "accent": "#fcee0a",
+    "text": "#d7e6e8",
+    "muted": "#5d6b70",
+    "gradient": ["#ff3b4e", "#ff3b4e"],
+    "shape": "cut"
+  },
+  "lucy": {
+    "title": "Lucy",
+    "dark": true,
+    "bg": "#030818",
+    "surface": "#0a1430",
+    "line": "#1a2a52",
+    "primary": "#da00fc",
+    "on_primary": "#030818",
+    "secondary": "#00f403",
+    "accent": "#22b7d6",
+    "text": "#cfe3ff",
+    "muted": "#5a6f96",
+    "gradient": ["#00f403", "#0179ca", "#da00fc"],
+    "shape": "round"
+  },
+  "talia": {
+    "title": "Talia",
+    "dark": false,
+    "bg": "#fdf8fb",
+    "surface": "#ffffff",
+    "line": "#edd3de",
+    "primary": "#cd6d8e",
+    "on_primary": "#ffffff",
+    "secondary": "#76b2d6",
+    "accent": "#2f7aa3",
+    "text": "#43273e",
+    "muted": "#8f7387",
+    "gradient": ["#cd6d8e", "#76b2d6"],
+    "shape": "round"
+  }
+}
