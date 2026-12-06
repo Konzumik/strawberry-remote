@@ -24,7 +24,7 @@ sealed interface Screen {
     /** No trusted PC yet: search the network or type an address. */
     data object Setup : Screen
 
-    /** Waiting for «Разрешить» on the PC; [code] is shown on both sides. */
+    /** Waiting for "Allow" on the PC; [code] is shown on both sides. */
     data class Pairing(val server: Server, val code: String) : Screen
 
     data object Remote : Screen
@@ -54,7 +54,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     // ── setup
     val servers = MutableStateFlow<List<Server>>(emptyList())
     val scanning = MutableStateFlow(false)
-    val setupError = MutableStateFlow<String?>(null)
+    val setupError = MutableStateFlow<Msg?>(null)
     private var pairJob: Job? = null
 
     // ── remote
@@ -66,7 +66,10 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     val playlists = MutableStateFlow<List<Playlist>>(emptyList())
     /** Tracks per playlist id, loaded on demand. */
     val tracks = MutableStateFlow<Map<Long, List<ListTrack>>>(emptyMap())
-    val toast = MutableStateFlow<String?>(null)
+    val toast = MutableStateFlow<Msg?>(null)
+
+    /** Colors: Material You (default) or the PC desktop theme. */
+    val colorMode = MutableStateFlow(ColorMode.from(prefs.getString("colors", null)))
 
     private var coverKey: String? = null
     private var wallKey: String? = null
@@ -83,7 +86,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             val found = runCatching { Api.discover(getApplication()) }.getOrDefault(emptyList())
             servers.value = found
             scanning.value = false
-            if (found.isEmpty()) setupError.value = "Компьютер не нашёлся. Сервер запущен? Телефон в той же сети?"
+            if (found.isEmpty()) setupError.value = Msg(R.string.err_not_found)
         }
     }
 
@@ -96,7 +99,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             setupError.value = null
             val hello = withContext(Dispatchers.IO) { runCatching { Api(host, port, null).hello() } }.getOrNull()
             if (hello == null || hello.optString("app") != "strawberry-remote") {
-                setupError.value = "По адресу $host:$port сервера нет"
+                setupError.value = Msg(R.string.err_no_server, listOf("$host:$port"))
                 return@launch
             }
             pair(Server(hello.getString("id"), hello.optString("name", host), host, port))
@@ -114,8 +117,8 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             val req = start.getOrElse {
-                setupError.value = if (it is HttpError && it.code == 409) "На компьютере уже ждёт другое подключение"
-                else "Не удалось связаться с компьютером"
+                setupError.value = if (it is HttpError && it.code == 409) Msg(R.string.err_busy)
+                else Msg(R.string.err_unreachable)
                 return@launch
             }
             _screen.value = Screen.Pairing(server, req.getString("code"))
@@ -137,15 +140,15 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                         if (foreground) startEvents()
                         return@launch
                     }
-                    "denied" -> { fail("На компьютере нажали «Отклонить»"); return@launch }
-                    null -> { if (r.isFailure) delay(1500) else { fail("Запрос устарел, попробуй ещё раз"); return@launch } }
-                    else -> { fail("Запрос устарел, попробуй ещё раз"); return@launch }
+                    "denied" -> { fail(Msg(R.string.err_denied)); return@launch }
+                    null -> { if (r.isFailure) delay(1500) else { fail(Msg(R.string.err_expired)); return@launch } }
+                    else -> { fail(Msg(R.string.err_expired)); return@launch }
                 }
             }
         }
     }
 
-    private fun fail(msg: String) {
+    private fun fail(msg: Msg) {
         setupError.value = msg
         _screen.value = Screen.Setup
     }
@@ -171,6 +174,8 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         tracks.value = emptyMap()
         cover.value = null
         coverKey = null
+        wallpaper.value = null
+        wallKey = null
         _screen.value = Screen.Setup
         scan()
     }
@@ -205,7 +210,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: HttpError) {
                     if (e.code == 401) {
                         withContext(Dispatchers.Main) {
-                            toast.value = "Компьютер отозвал доступ"
+                            toast.value = Msg(R.string.err_revoked)
                             dropToken()
                         }
                         return@launch
@@ -233,16 +238,28 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                 if (coverKey == key) cover.value = bmp
             }
         }
-        if (s.theme.name != wallKey) {
-            wallKey = s.theme.name
-            viewModelScope.launch(Dispatchers.IO) {
-                runCatching { a.image("/api/wallpaper?t=${s.theme.name}") }.getOrNull()?.let { wallpaper.value = it }
-            }
-        }
+        loadWallpaper()
         // A playlist changed on the PC (renamed, tracks added): refresh the lists we already have.
         if (old.playlist != s.playlist && s.playlist != null && playlists.value.none { it.id == s.playlist.id }) {
             viewModelScope.launch(Dispatchers.IO) { loadPlaylists() }
         }
+    }
+
+    /** The PC wallpaper is the backdrop of the desktop theme: fetched only in that mode, once per theme. */
+    private fun loadWallpaper() {
+        val a = api ?: return
+        val theme = _state.value.theme
+        if (colorMode.value != ColorMode.Desktop || theme == null || theme.name == wallKey) return
+        wallKey = theme.name
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { a.image("/api/wallpaper?t=${theme.name}") }.getOrNull()?.let { wallpaper.value = it }
+        }
+    }
+
+    fun setColorMode(mode: ColorMode) {
+        colorMode.value = mode
+        prefs.edit { putString("colors", mode.key) }
+        loadWallpaper()
     }
 
     private fun loadPlaylists() {
@@ -296,9 +313,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { a.cmd(action, *args) }.onFailure {
                 toast.value = when {
-                    it is HttpError && it.code == 503 -> "Strawberry на компьютере не запущен"
-                    it is HttpError && it.code == 401 -> "Нет доступа"
-                    else -> "Компьютер не отвечает"
+                    it is HttpError && it.code == 503 -> Msg(R.string.not_running)
+                    it is HttpError && it.code == 401 -> Msg(R.string.err_no_access)
+                    else -> Msg(R.string.err_no_response)
                 }
             }
         }

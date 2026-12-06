@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Remote" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
+    <!-- Only the window before Compose draws: Material You neutrals, light/dark from the system. -->
+    <style name="Theme.Remote" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/system_neutral1_10</item>
     </style>
-    <color name="bg">#0A0D10</color>
+    <!-- Launcher icon (the strawberry with remote waves). -->
     <color name="icon_bg">#0A0D10</color>
     <color name="icon_wave">#FF3B4E</color>
 </resources>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Strawberry Remote</string>
+
+    <!-- Setup -->
+    <string name="setup_subtitle">Control the music on your computer. You confirm the connection on the computer, just once.</string>
+    <string name="computers_on_network">Computers on your network</string>
+    <string name="scan">Search again</string>
+    <string name="no_computers">Nothing yet. Search again or enter an address below.</string>
+    <string name="connect">Connect</string>
+    <string name="by_address">Or by address</string>
+    <string name="address_label">Computer address</string>
+    <string name="wireguard_hint">Over a VPN such as WireGuard the search can\'t see the computer, so enter its address.</string>
+
+    <!-- Pairing -->
+    <string name="confirm_on_pc">Confirm on your computer</string>
+    <string name="pairing_hint">The code must match the notification on the computer. Allow the connection there.</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Remote: top bar and settings -->
+    <string name="computer">Computer</string>
+    <string name="link_online">Connected</string>
+    <string name="link_connecting">Connecting…</string>
+    <string name="link_offline">Computer unavailable</string>
+    <string name="settings">Settings</string>
+    <string name="colors_title">Colors</string>
+    <string name="colors_system">System</string>
+    <string name="colors_desktop">Desktop theme</string>
+    <string name="colors_system_hint">Material You colors from your phone\'s wallpaper.</string>
+    <string name="colors_desktop_hint">Colors, font and wallpaper of the %1$s theme on the computer.</string>
+    <string name="colors_desktop_none">The computer doesn\'t share a desktop theme, so system colors are used for now.</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="disconnect_hint">Forget this computer on this phone</string>
+    <string name="forget_title">Disconnect from this computer?</string>
+    <string name="forget_text">This phone will forget the computer. To connect again, you\'ll have to confirm on the computer.</string>
+
+    <!-- Tabs -->
+    <string name="tab_now">Now playing</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_queue">Queue</string>
+
+    <!-- Player -->
+    <string name="not_running">Strawberry isn\'t running on the computer</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next track</string>
+    <string name="previous">Previous track</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="volume">Volume</string>
+    <string name="position">Position</string>
+    <string name="output_phones">Headphones</string>
+    <string name="output_speaker">Speaker</string>
+    <string name="playlist_position">%1$s · %2$d</string>
+
+    <!-- Playlists and queue -->
+    <string name="search_all">Search all playlists</string>
+    <string name="search_playlist">Search this playlist</string>
+    <string name="clear">Clear</string>
+    <string name="back">Back</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="nothing_playing">Nothing is playing</string>
+    <string name="playing_now">playing</string>
+    <string name="play_playlist">Play</string>
+    <plurals name="tracks">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="err_not_found">No computer found. Is the server running? Is the phone on the same network?</string>
+    <string name="err_no_server">No Strawberry Remote server at %1$s</string>
+    <string name="err_busy">Another connection is already waiting on the computer</string>
+    <string name="err_unreachable">Couldn\'t reach the computer</string>
+    <string name="err_denied">The connection was denied on the computer</string>
+    <string name="err_expired">The request expired, try again</string>
+    <string name="err_revoked">The computer revoked access</string>
+    <string name="err_no_access">No access</string>
+    <string name="err_no_response">The computer isn\'t responding</string>
+</resources>

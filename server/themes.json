@@ -1,4 +1,19 @@
 {
+  "haunted": {
+    "title": "Haunted",
+    "dark": true,
+    "bg": "#0a0b08",
+    "surface": "#131510",
+    "line": "#262a1e",
+    "primary": "#a9bb62",
+    "on_primary": "#0a0b08",
+    "secondary": "#ea4049",
+    "accent": "#a8916c",
+    "text": "#d6cdbf",
+    "muted": "#7a786b",
+    "gradient": ["#a9bb62", "#ea4049"],
+    "shape": "cut"
+  },
   "cyberpunk": {
     "title": "Arasaka",
     "dark": true,

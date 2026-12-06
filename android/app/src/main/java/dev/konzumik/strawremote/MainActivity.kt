@@ -3,7 +3,6 @@ package dev.konzumik.strawremote
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -18,7 +17,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applyBars(true)
+        // Transparent bars; their icon colors are set by RemoteTheme from the active color scheme.
+        enableEdgeToEdge()
         setContent { App(vm) }
         // Live connection only while the app is on screen.
         lifecycleScope.launch {
@@ -31,20 +31,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        // Light theme (talia) needs dark status bar icons.
-        lifecycleScope.launch {
-            vm.state.collect { applyBars(it.theme.dark) }
-        }
-    }
-
-    private var barsDark: Boolean? = null
-
-    private fun applyBars(dark: Boolean) {
-        if (barsDark == dark) return
-        barsDark = dark
-        val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(style, style)
     }
 
     private fun volumeDelta(keyCode: Int): Double? {

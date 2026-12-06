@@ -2,16 +2,16 @@ package dev.konzumik.strawremote.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,11 +27,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,12 +58,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.konzumik.strawremote.R
@@ -55,11 +75,12 @@ import dev.konzumik.strawremote.RemoteViewModel
 import dev.konzumik.strawremote.fmtTime
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayerScreen(vm: RemoteViewModel, openQueue: () -> Unit) {
-    val p = LocalPal.current
     val s by vm.state.collectAsState()
     val cover by vm.cover.collectAsState()
+    val cs = MaterialTheme.colorScheme
 
     if (!s.running) {
         Column(
@@ -67,9 +88,17 @@ fun PlayerScreen(vm: RemoteViewModel, openQueue: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Image(painterResource(R.drawable.strawberry_big), null, Modifier.size(96.dp).graphicsLayer { alpha = 0.5f })
-            Spacer(Modifier.height(16.dp))
-            Text("Strawberry на компьютере не запущен", style = MaterialTheme.typography.titleMedium, color = p.muted)
+            Box(
+                Modifier.size(140.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(cs.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(painterResource(R.drawable.strawberry_big), null, Modifier.size(72.dp).graphicsLayer { alpha = 0.7f })
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.not_running), style = MaterialTheme.typography.titleMedium,
+                color = cs.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
         }
         return
     }
@@ -89,56 +118,24 @@ fun PlayerScreen(vm: RemoteViewModel, openQueue: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Short screens (landscape, split screen): smaller cover.
-        val coverMax = (maxHeight - 360.dp).coerceIn(140.dp, 420.dp)
+        val coverMax = (maxHeight - 380.dp).coerceIn(140.dp, 420.dp)
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 22.dp),
+            Modifier.fillMaxSize().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(6.dp))
             s.playlist?.let { pl ->
-                val idx = s.index?.let { "  ·  ${it + 1}" } ?: ""
-                Chip(pl.name + idx, Ic.Queue, p.secondary, Modifier.widthIn(max = 320.dp), onClick = openQueue)
+                val label = s.index?.let { stringResource(R.string.playlist_position, pl.name, it + 1) } ?: pl.name
+                AssistChip(
+                    onClick = openQueue,
+                    label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Ic.Queue, null, Modifier.size(AssistChipDefaults.IconSize)) },
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                )
             }
             Spacer(Modifier.weight(0.4f))
 
-            // Cover; swipe it left/right for next/previous track.
-            var swipe by remember { mutableFloatStateOf(0f) }
-            val shift by animateFloatAsState(swipe, spring(), label = "swipe")
-            val shape = p.shape(22.dp)
-            Box(
-                Modifier
-                    .widthIn(max = coverMax)
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .graphicsLayer {
-                        translationX = shift
-                        rotationZ = shift / 60f
-                    }
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures(
-                            onDragEnd = {
-                                if (swipe < -120f) vm.next() else if (swipe > 120f) vm.prev()
-                                swipe = 0f
-                            },
-                            onDragCancel = { swipe = 0f },
-                        ) { _, d -> swipe = (swipe + d).coerceIn(-300f, 300f) }
-                    }
-                    .clip(shape)
-                    .background(p.surface)
-                    .border(2.dp, p.gradient, shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Crossfade(cover, label = "cover") { bmp ->
-                    if (bmp != null) {
-                        Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Image(painterResource(R.drawable.strawberry_big), null,
-                                Modifier.fillMaxSize(0.42f).graphicsLayer { alpha = 0.6f })
-                        }
-                    }
-                }
-            }
+            Cover(vm, cover, s.playing, coverMax)
             Spacer(Modifier.weight(0.5f))
 
             // Title / artist / album
@@ -148,62 +145,58 @@ fun PlayerScreen(vm: RemoteViewModel, openQueue: () -> Unit) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(
                         track?.title ?: "—",
-                        style = MaterialTheme.typography.headlineSmall, color = p.text, maxLines = 1,
+                        style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 1,
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2000),
                     )
                     Text(
-                        track?.artist.orEmpty().ifEmpty { "Неизвестный исполнитель" },
-                        style = MaterialTheme.typography.titleMedium, color = p.primary, maxLines = 1,
+                        track?.artist.orEmpty().ifEmpty { stringResource(R.string.unknown_artist) },
+                        style = MaterialTheme.typography.titleMedium, color = cs.primary, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (!track?.album.isNullOrEmpty()) {
-                        Text(track.album, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
+                        Text(track.album, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             // Seek
             val frac = if (length > 0) (pos / length).toFloat() else 0f
-            LineSlider(
+            WavySeekBar(
                 value = seekPreview ?: frac,
+                playing = s.playing,
+                description = stringResource(R.string.position),
                 onChange = { seekPreview = it },
                 onDone = { seekPreview = null; if (length > 0) vm.seek(it * length) },
             )
             Row(Modifier.fillMaxWidth()) {
                 val shown = seekPreview?.let { it * length } ?: pos
-                Text(fmtTime(shown), style = MaterialTheme.typography.labelSmall, color = p.muted)
+                Text(fmtTime(shown), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
-                Text(fmtTime(length), style = MaterialTheme.typography.labelSmall, color = p.muted)
+                Text(fmtTime(length), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Transport
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn(Ic.Shuffle, if (s.shuffle) p.secondary else p.muted, iconSize = 24.dp) { vm.toggleShuffle() }
-                Spacer(Modifier.weight(1f))
-                IconBtn(Ic.Prev, p.text, size = 56.dp, iconSize = 34.dp) { vm.prev() }
-                Spacer(Modifier.width(10.dp))
-                PlayButton(s.playing) { vm.playPause() }
-                Spacer(Modifier.width(10.dp))
-                IconBtn(Ic.Next, p.text, size = 56.dp, iconSize = 34.dp) { vm.next() }
-                Spacer(Modifier.weight(1f))
-                IconBtn(
-                    if (s.loop == "Track") Ic.RepeatOne else Ic.Repeat,
-                    if (s.loop == "None") p.muted else p.secondary, iconSize = 24.dp,
-                ) { vm.cycleLoop() }
-            }
-            Spacer(Modifier.height(14.dp))
+            Transport(vm, s.playing, s.shuffle, s.loop)
+            Spacer(Modifier.height(18.dp))
 
             // Volume + output
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Ic.VolumeLow, null, Modifier.size(20.dp), tint = p.muted)
-                Spacer(Modifier.width(6.dp))
-                LineSlider(s.volume.toFloat(), Modifier.weight(1f), onChange = { vm.setVolume(it.toDouble()) })
-                Spacer(Modifier.width(6.dp))
-                Text("${(s.volume * 100).toInt()}", style = MaterialTheme.typography.labelMedium, color = p.text,
-                    modifier = Modifier.width(30.dp))
+                Icon(Ic.VolumeDown, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                val volume = stringResource(R.string.volume)
+                val vol = s.volume.toFloat().coerceIn(0f, 1f)
+                val slider = remember { SliderState(vol) }
+                SideEffect { if (slider.value != vol) slider.value = vol }
+                Slider(
+                    state = slider,
+                    onValueChange = { vm.setVolume(it.toDouble()) },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = volume },
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("${(s.volume * 100).toInt()}", style = MaterialTheme.typography.labelLarge,
+                    color = cs.onSurfaceVariant, modifier = Modifier.width(32.dp), textAlign = TextAlign.End)
             }
             if (s.outputs) {
                 Spacer(Modifier.height(10.dp))
@@ -214,47 +207,142 @@ fun PlayerScreen(vm: RemoteViewModel, openQueue: () -> Unit) {
     }
 }
 
+/**
+ * The cover: corners round off and it sinks a little on pause, springs back on play. Swipe it left/right for
+ * the next/previous track. With the cyberpunk desktop theme the corners are cut instead.
+ */
 @Composable
-private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
-    val p = LocalPal.current
-    var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(), label = "press")
-    LaunchedEffect(pressed) { if (pressed) { delay(120); pressed = false } }
+private fun Cover(vm: RemoteViewModel, cover: android.graphics.Bitmap?, playing: Boolean, max: androidx.compose.ui.unit.Dp) {
+    val look = LocalLook.current
+    val cs = MaterialTheme.colorScheme
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
+    val corner by animateDpAsState(if (playing) 32.dp else 56.dp, spatial, label = "corner")
+    val scale by animateFloatAsState(if (playing) 1f else 0.9f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "scale")
+    val shape = if (look.cut) cutShape(28.dp) else RoundedCornerShape(corner)
+
+    var swipe by remember { mutableFloatStateOf(0f) }
+    val shift by animateFloatAsState(swipe, MaterialTheme.motionScheme.fastSpatialSpec(), label = "swipe")
     Box(
         Modifier
-            .size(76.dp)
-            .scale(scale)
-            .clip(p.shape(22.dp))
-            .background(p.gradient)
-            .clickable { pressed = true; onClick() },
+            .widthIn(max = max)
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .graphicsLayer {
+                translationX = shift
+                rotationZ = shift / 60f
+                scaleX = scale
+                scaleY = scale
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (swipe < -120f) vm.next() else if (swipe > 120f) vm.prev()
+                        swipe = 0f
+                    },
+                    onDragCancel = { swipe = 0f },
+                ) { _, d -> swipe = (swipe + d).coerceIn(-300f, 300f) }
+            }
+            .shadow(24.dp, shape, ambientColor = cs.primary, spotColor = cs.primary)
+            .clip(shape)
+            .background(cs.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
-        Crossfade(playing, label = "pp") {
-            Icon(if (it) Ic.Pause else Ic.Play, null, Modifier.size(40.dp), tint = p.onPrimary)
+        Crossfade(cover, label = "cover") { bmp ->
+            if (bmp != null) {
+                Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.fillMaxSize().background(cs.primaryContainer), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.strawberry_big), null, Modifier.fillMaxSize(0.42f))
+                }
+            }
         }
     }
 }
 
-/** Наушники ↔ Колонка: moves Strawberry's streams on the PC between the two outputs from the server's config.json. */
+/** Shuffle · previous · play/pause · next · repeat. The play button morphs between round (paused) and square (playing). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Transport(vm: RemoteViewModel, playing: Boolean, shuffle: Boolean, loop: String) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconToggleButton(
+            checked = shuffle,
+            onCheckedChange = { vm.toggleShuffle() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = cs.primary),
+        ) { Icon(Ic.Shuffle, stringResource(R.string.shuffle)) }
+        Spacer(Modifier.weight(1f))
+        FilledTonalIconButton(
+            onClick = { vm.prev() },
+            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+        ) { Icon(Ic.Prev, stringResource(R.string.previous), Modifier.size(IconButtonDefaults.mediumIconSize)) }
+        Spacer(Modifier.width(8.dp))
+        FilledIconToggleButton(
+            checked = playing,
+            onCheckedChange = { vm.playPause() },
+            shapes = IconButtonDefaults.toggleableShapes(
+                shape = IconButtonDefaults.largeRoundShape,
+                pressedShape = IconButtonDefaults.largePressedShape,
+                checkedShape = IconButtonDefaults.largeSquareShape,
+            ),
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = cs.primary, contentColor = cs.onPrimary,
+                checkedContainerColor = cs.primary, checkedContentColor = cs.onPrimary,
+            ),
+            modifier = Modifier.size(IconButtonDefaults.largeContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
+        ) {
+            AnimatedContent(
+                playing,
+                transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.6f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.6f)) },
+                label = "pp",
+            ) { p ->
+                Icon(
+                    if (p) Ic.Pause else Ic.Play,
+                    stringResource(if (p) R.string.pause else R.string.play),
+                    Modifier.size(IconButtonDefaults.largeIconSize),
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalIconButton(
+            onClick = { vm.next() },
+            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+        ) { Icon(Ic.Next, stringResource(R.string.next), Modifier.size(IconButtonDefaults.mediumIconSize)) }
+        Spacer(Modifier.weight(1f))
+        IconToggleButton(
+            checked = loop != "None",
+            onCheckedChange = { vm.cycleLoop() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = cs.primary),
+        ) { Icon(if (loop == "Track") Ic.RepeatOne else Ic.Repeat, stringResource(R.string.repeat)) }
+    }
+}
+
+/** Headphones ↔ Speaker: moves Strawberry's streams on the PC between the two outputs from the server's config.json. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OutputSwitch(output: String?, onToggle: () -> Unit) {
-    val p = LocalPal.current
-    val shape = p.shape(10.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(p.panel).border(1.dp, p.line, shape).clickable(onClick = onToggle)
-            .padding(4.dp),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        listOf("phones" to ("Наушники" to Ic.Headphones), "speaker" to ("Колонка" to Ic.Speaker)).forEach { (key, v) ->
-            val on = output == key
-            Row(
-                Modifier.weight(1f).clip(p.shape(8.dp)).background(if (on) p.primary.copy(alpha = 0.22f) else p.panel.copy(alpha = 0f))
-                    .padding(vertical = 9.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+        val options = listOf(
+            Triple("phones", R.string.output_phones, Ic.Headphones),
+            Triple("speaker", R.string.output_speaker, Ic.Speaker),
+        )
+        options.forEachIndexed { i, (key, label, icon) ->
+            ToggleButton(
+                checked = output == key,
+                onCheckedChange = { if (output != key) onToggle() },
+                modifier = Modifier.weight(1f),
+                shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
+                else ButtonGroupDefaults.connectedTrailingButtonShapes(),
             ) {
-                Icon(v.second, null, Modifier.size(18.dp), tint = if (on) p.primary else p.muted)
-                Spacer(Modifier.width(8.dp))
-                Text(v.first.uppercase(), style = MaterialTheme.typography.labelMedium, color = if (on) p.text else p.muted)
+                Icon(icon, null, Modifier.size(ToggleButtonDefaults.IconSize))
+                Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
+                Text(stringResource(label), maxLines = 1)
             }
         }
     }

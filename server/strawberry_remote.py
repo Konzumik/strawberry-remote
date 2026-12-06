@@ -1,15 +1,15 @@
 #!/usr/bin/python3 -I
-"""Strawberry Remote — сервер пульта для Strawberry.
+"""Strawberry Remote: the server for the Strawberry Remote phone app.
 
-Говорит со Strawberry через MPRIS (D-Bus), плейлисты читает из его базы (только чтение),
-отдаёт всё телефону по локалке: HTTP + поток событий (SSE). Телефон находит сервер
-широковещательным UDP-запросом. Новый телефон подключается только после «Разрешить»
-в уведомлении на ПК; доверенные телефоны лежат в ~/.config/strawberry-remote/devices.json.
+Talks to Strawberry over MPRIS (D-Bus), reads playlists from its database (read-only) and serves
+everything to the phone over the local network: HTTP + an event stream (SSE). The phone finds the
+server with a UDP broadcast. A new phone connects only after "Allow" in a notification on the PC;
+trusted phones are kept in ~/.config/strawberry-remote/devices.json.
 
-  strawberry_remote.py              запустить сервер
-  strawberry_remote.py devices      список доверенных телефонов
-  strawberry_remote.py revoke ИМЯ   отозвать телефон (по имени или id)
-  strawberry_remote.py sinks        выходы звука — для переключателя в config.json
+  strawberry_remote.py              run the server
+  strawberry_remote.py devices      list trusted phones
+  strawberry_remote.py revoke NAME  revoke a phone (by name or id)
+  strawberry_remote.py sinks        audio outputs, for the switch in config.json
 """
 import gi
 
@@ -71,6 +71,22 @@ def load_sinks():
 SINKS = load_sinks()
 
 PAIR_TIMEOUT = 90  # секунд на «Разрешить» на ПК
+
+
+def _russian():
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        v = os.environ.get(var)
+        if v:
+            return v.startswith("ru")
+    return False
+
+
+RU = _russian()
+
+
+def tr(en, ru):
+    """Сообщения для человека: английские, русские — если локаль русская."""
+    return ru if RU else en
 
 
 def log(*a):
@@ -235,7 +251,7 @@ class Library:
                     continue
                 url = norm_url(url)
                 if not title:
-                    title = Path(urlparse(url).path).stem or "Без названия"
+                    title = Path(urlparse(url).path).stem or tr("Untitled", "Без названия")
                 tracks[pid].append({
                     "title": title, "artist": artist, "album": album,
                     "length": max(length, 0) / 1e9, "url": url,
@@ -350,13 +366,15 @@ def load_palettes():
 
 
 def theme_info():
+    """Палитра темы Хайпра для приложения (режим «Тема ПК»). Нет темы Хайпра — None, приложение
+    остаётся в системных цветах. Тема не из themes.json — палитра haunted."""
     try:
         name = os.readlink(THEMES_DIR / "current").rstrip("/").split("/")[-1]
     except OSError:
-        name = "cyberpunk"
+        return None
     pals = load_palettes()
-    pal = pals.get(name) or pals.get("cyberpunk") or {}
-    return {"name": name, **pal}
+    pal = pals.get(name) or pals.get("haunted")
+    return {"name": name, **pal} if pal else None
 
 
 def wallpaper_file():
@@ -520,7 +538,7 @@ def run_command(cmd):
         STATE.schedule(300)
         return {"ok": ok}
     if not strawberry_running():
-        raise RuntimeError("Strawberry не запущен")
+        raise RuntimeError("Strawberry is not running")
     if a == "play_pause":
         dbus_call(PLAYER, "PlayPause")
     elif a == "play":
@@ -552,7 +570,7 @@ def run_command(cmd):
             raise ValueError("index")
         play_track(pid, idx)
     else:
-        raise ValueError("неизвестная команда")
+        raise ValueError("unknown command")
     STATE.schedule(150)
     return {"ok": True}
 
@@ -576,7 +594,7 @@ class Pairing:
             code = f"{secrets.randbelow(1000000):06d}"
             self.req = {"id": rid, "dev_id": dev_id, "name": name, "code": code, "status": "pending", "token": None}
         threading.Thread(target=self._ask, args=(rid, name, code), daemon=True).start()
-        log(f"сопряжение: «{name}» просит доступ, код {code}")
+        log(f"pairing: “{name}” asks for access, code {code}")
         return rid, code
 
     def _ask(self, rid, name, code):
@@ -585,10 +603,12 @@ class Pairing:
             r = subprocess.run(
                 ["notify-send", "-a", "Strawberry Remote", "-u", "critical", "-i", "phone",
                  "-t", str(PAIR_TIMEOUT * 1000),
-                 "-A", "default=Разрешить", "-A", "deny=Отклонить",
-                 "Подключить телефон к Strawberry?",
-                 f"«{name}» хочет управлять музыкой.\nКод: <b>{nice}</b> — сверь с телефоном.\n"
-                 "ЛКМ — разрешить, ПКМ — отклонить"],
+                 "-A", "default=" + tr("Allow", "Разрешить"), "-A", "deny=" + tr("Deny", "Отклонить"),
+                 tr("Connect a phone to Strawberry?", "Подключить телефон к Strawberry?"),
+                 tr(f"“{name}” wants to control the music.\nCode: <b>{nice}</b>, check it matches the phone.\n"
+                    "Click to allow, dismiss to deny.",
+                    f"«{name}» хочет управлять музыкой.\nКод: <b>{nice}</b> — сверь с телефоном.\n"
+                    "Нажми, чтобы разрешить; закрой, чтобы отклонить.")],
                 capture_output=True, text=True, timeout=PAIR_TIMEOUT + 5)
             answer = r.stdout.strip()
         except subprocess.TimeoutExpired:
@@ -599,10 +619,10 @@ class Pairing:
             if answer == "default":
                 self.req["token"] = DEVICES.add(self.req["dev_id"], name)
                 self.req["status"] = "allowed"
-                log(f"сопряжение: «{name}» разрешён")
+                log(f"pairing: “{name}” allowed")
             else:
                 self.req["status"] = "denied"
-                log(f"сопряжение: «{name}» отклонён")
+                log(f"pairing: “{name}” denied")
             self.req["done"] = time.monotonic()
             self.cond.notify_all()
 
@@ -641,7 +661,7 @@ def server_id():
 
 
 def server_name():
-    return f"{os.environ.get('USER', 'ПК')} @ {socket.gethostname()}"
+    return f"{os.environ.get('USER', 'PC')} @ {socket.gethostname()}"
 
 
 def image_bytes(path, max_side):
@@ -687,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n > 65536:
-            raise ValueError("слишком большой запрос")
+            raise ValueError("request too large")
         return json.loads(self.rfile.read(n) or b"{}")
 
     def device(self):
@@ -742,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/pair":
                 dev_id = str(body.get("device_id", ""))[:64]
-                name = re.sub(r"[<>&\n\r]", "", str(body.get("name", "Телефон")))[:40] or "Телефон"
+                name = re.sub(r"[<>&\n\r]", "", str(body.get("name", "Phone")))[:40] or "Phone"
                 if not dev_id:
                     return self.send_json({"error": "device_id"}, 400)
                 r = PAIRING.start(dev_id, name)
@@ -756,7 +776,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     return self.send_json(run_command(body))
                 except (KeyError, ValueError, TypeError) as e:
-                    return self.send_json({"error": f"плохая команда: {e}"}, 400)
+                    return self.send_json({"error": f"bad command: {e}"}, 400)
                 except (RuntimeError, GLib.Error) as e:
                     return self.send_json({"error": str(e)}, 503)
             if path == "/api/forget":
@@ -868,8 +888,8 @@ def serve():
     threading.Thread(target=watch_pactl, daemon=True).start()
     watch_dbus()
     watch_periodic()
-    log(f"Strawberry Remote {VERSION}: http://0.0.0.0:{HTTP_PORT}, поиск UDP {DISCOVERY_PORT}, "
-        f"доверенных телефонов: {len(DEVICES.all())}")
+    log(f"Strawberry Remote {VERSION}: http://0.0.0.0:{HTTP_PORT}, discovery UDP {DISCOVERY_PORT}, "
+        f"trusted phones: {len(DEVICES.all())}")
     GLib.MainLoop().run()
 
 
@@ -877,22 +897,26 @@ def main(argv):
     if len(argv) > 1 and argv[1] == "devices":
         devs = DEVICES.all()
         if not devs:
-            print("Доверенных телефонов нет.")
+            print(tr("No trusted phones.", "Доверенных телефонов нет."))
         for d in devs:
             seen = time.strftime("%Y-%m-%d %H:%M", time.localtime(d.get("last_seen", 0)))
-            print(f"{d['name']:<24} id {d['id'][:12]}  добавлен {d.get('added', '?')}  был {seen}")
+            print(f"{d['name']:<24} id {d['id'][:12]}  " + tr("added", "добавлен") + f" {d.get('added', '?')}  "
+                  + tr("last seen", "был") + f" {seen}")
         return 0
     if len(argv) > 2 and argv[1] == "revoke":
         n = DEVICES.remove(argv[2])
-        print(f"Отозвано: {n}" if n else "Такого телефона нет (смотри: devices).")
+        print(tr(f"Revoked: {n}", f"Отозвано: {n}") if n
+              else tr("No such phone (see: devices).", "Такого телефона нет (смотри: devices)."))
         return 0 if n else 1
     if len(argv) > 1 and argv[1] == "sinks":
         sinks = [s[1] for s in pactl_short("sinks") if len(s) > 1]
         for name in sinks:
             mark = [k for k, v in SINKS.items() if v == name]
             print(name + (f"   ← {mark[0]}" if mark else ""))
-        print(f"\nПереключатель на телефоне: впиши два из них в {CONFIG_FILE}:")
-        print('{"outputs": {"phones": "<наушники>", "speaker": "<колонка>"}}')
+        print(tr(f"\nFor the output switch on the phone, put two of them into {CONFIG_FILE}:",
+                 f"\nПереключатель на телефоне: впиши два из них в {CONFIG_FILE}:"))
+        print(tr('{"outputs": {"phones": "<headphones>", "speaker": "<speaker>"}}',
+                 '{"outputs": {"phones": "<наушники>", "speaker": "<колонка>"}}'))
         return 0
     if len(argv) > 1 and argv[1] in ("-h", "--help", "help"):
         print(__doc__)

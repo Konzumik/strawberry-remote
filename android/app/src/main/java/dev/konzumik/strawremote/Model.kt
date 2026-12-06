@@ -1,23 +1,40 @@
 package dev.konzumik.strawremote
 
+import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** PC theme palette, sent by the server from server/themes.json for the theme active in Hyprland. */
+/** How the app is colored: Material You from the phone wallpaper, or the PC's desktop theme (optional). */
+enum class ColorMode(val key: String) {
+    System("system"),
+    Desktop("desktop");
+
+    companion object {
+        fun from(key: String?) = entries.firstOrNull { it.key == key } ?: System
+    }
+}
+
+/** A user-facing message from the view model, resolved to text in the UI (so it follows the app language). */
+data class Msg(@param:StringRes val id: Int, val args: List<Any> = emptyList())
+
+/**
+ * The PC desktop theme palette, sent by the server from server/themes.json for the theme active in Hyprland.
+ * Only used with [ColorMode.Desktop]. Defaults are the haunted theme ("moss and blood").
+ */
 data class ThemePal(
-    val name: String = "cyberpunk",
-    val title: String = "Arasaka",
+    val name: String = "haunted",
+    val title: String = "Haunted",
     val dark: Boolean = true,
-    val bg: Long = 0xFF0A0D10,
-    val surface: Long = 0xFF11161B,
-    val line: Long = 0xFF5A1620,
-    val primary: Long = 0xFFFF3B4E,
-    val onPrimary: Long = 0xFF0A0D10,
-    val secondary: Long = 0xFF5EF6FF,
-    val accent: Long = 0xFFFCEE0A,
-    val text: Long = 0xFFD7E6E8,
-    val muted: Long = 0xFF5D6B70,
-    val gradient: List<Long> = listOf(0xFFFF3B4E, 0xFFFF3B4E),
+    val bg: Long = 0xFF0A0B08,
+    val surface: Long = 0xFF131510,
+    val line: Long = 0xFF262A1E,
+    val primary: Long = 0xFFA9BB62,
+    val onPrimary: Long = 0xFF0A0B08,
+    val secondary: Long = 0xFFEA4049,
+    val accent: Long = 0xFFA8916C,
+    val text: Long = 0xFFD6CDBF,
+    val muted: Long = 0xFF7A786B,
+    val gradient: List<Long> = listOf(0xFFA9BB62, 0xFFEA4049),
     val cut: Boolean = true,
 ) {
     companion object {
@@ -26,9 +43,10 @@ data class ThemePal(
             return s.substring(1).toLongOrNull(16)?.let { 0xFF000000 or it } ?: def
         }
 
-        fun from(o: JSONObject?): ThemePal {
+        /** null when the server has no desktop theme to share. */
+        fun from(o: JSONObject?): ThemePal? {
+            if (o == null || !o.has("primary")) return null
             val d = ThemePal()
-            if (o == null) return d
             val grad = o.optJSONArray("gradient")?.let { a -> (0 until a.length()).map { color(a.optString(it), d.primary) } }
             return ThemePal(
                 name = o.optString("name", d.name),
@@ -74,7 +92,8 @@ data class PlayerState(
     val output: String? = null,
     /** The server has two outputs configured to switch between (older servers always did). */
     val outputs: Boolean = true,
-    val theme: ThemePal = ThemePal(),
+    /** The PC desktop theme, if the server shares one. */
+    val theme: ThemePal? = null,
     /** System.nanoTime() when this state arrived: the position is extrapolated from it while playing. */
     val receivedAt: Long = System.nanoTime(),
 ) {

@@ -16,7 +16,9 @@ Linux PC, over the local network (or WireGuard): what's playing with the cover, 
 playlists and their tracks with search across all of them, and a headphones ↔ speaker switch. The phone's volume
 keys change the volume on the PC.
 
-The app's interface is in Russian for now.
+The app is built with Material 3 Expressive and takes its colors from your phone's wallpaper (Material You), light
+or dark with the system. It speaks English and Russian: it follows the phone's language, or pick one for the app in
+Android settings.
 
 > **This is not an official Strawberry project.** Strawberry is made by
 > [Jonas Kvinge](https://github.com/jonaski) and its contributors, originally forked from Clementine in 2018. Huge
@@ -65,8 +67,14 @@ names into `~/.config/strawberry-remote/config.json` and restart the server:
 
 Without this file the switch is simply hidden in the app.
 
-**Colors.** The app uses the palette from `server/themes.json` (a red-and-cyan one by default). If your desktop keeps
-the active theme as a `~/.config/hypr/themes/current` symlink, the remote follows it, wallpaper included.
+**Desktop theme (optional).** By default the app uses the system colors. If your desktop keeps the active theme as a
+`~/.config/hypr/themes/current` symlink (Hyprland setups often do), the server also shares that theme's palette from
+`server/themes.json`, and in the app's settings (the gear icon) you can switch **Colors** to **Desktop theme**: the
+remote then takes the theme's colors, font and blurred wallpaper and follows theme changes live. A theme that isn't
+in `themes.json` gets the `haunted` palette; add your own entry there to match it. Without the symlink nothing is
+shared and the app simply stays in the system colors.
+
+Notifications and command output are in English, or in Russian when the PC's locale is Russian.
 
 ## Phone
 

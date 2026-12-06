@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Пульт Strawberry</string>
+
+    <!-- Setup -->
+    <string name="setup_subtitle">Управляй музыкой на компьютере. Подключение нужно один раз подтвердить на ПК.</string>
+    <string name="computers_on_network">Компьютеры в сети</string>
+    <string name="scan">Искать снова</string>
+    <string name="no_computers">Пока никого. Поищи ещё раз или введи адрес ниже.</string>
+    <string name="connect">Подключить</string>
+    <string name="by_address">Или по адресу</string>
+    <string name="address_label">Адрес компьютера</string>
+    <string name="wireguard_hint">Через VPN вроде WireGuard поиск не видит компьютер — тогда вводи адрес.</string>
+
+    <!-- Pairing -->
+    <string name="confirm_on_pc">Подтверди на компьютере</string>
+    <string name="pairing_hint">Код должен совпадать с уведомлением на ПК. Разреши подключение там.</string>
+    <string name="cancel">Отмена</string>
+
+    <!-- Remote: top bar and settings -->
+    <string name="computer">Компьютер</string>
+    <string name="link_online">Подключено</string>
+    <string name="link_connecting">Подключаюсь…</string>
+    <string name="link_offline">Компьютер недоступен</string>
+    <string name="settings">Настройки</string>
+    <string name="colors_title">Цвета</string>
+    <string name="colors_system">Системные</string>
+    <string name="colors_desktop">Тема ПК</string>
+    <string name="colors_system_hint">Цвета Material You из обоев телефона.</string>
+    <string name="colors_desktop_hint">Цвета, шрифт и обои темы %1$s на компьютере.</string>
+    <string name="colors_desktop_none">Компьютер не передаёт тему рабочего стола, поэтому пока системные цвета.</string>
+    <string name="disconnect">Отключиться</string>
+    <string name="disconnect_hint">Телефон забудет этот компьютер</string>
+    <string name="forget_title">Отключиться от компьютера?</string>
+    <string name="forget_text">Телефон забудет этот ПК. Чтобы подключиться снова, нужно будет подтвердить на компьютере.</string>
+
+    <!-- Tabs -->
+    <string name="tab_now">Сейчас</string>
+    <string name="tab_playlists">Плейлисты</string>
+    <string name="tab_queue">Очередь</string>
+
+    <!-- Player -->
+    <string name="not_running">Strawberry на компьютере не запущен</string>
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+    <string name="play">Играть</string>
+    <string name="pause">Пауза</string>
+    <string name="next">Следующий трек</string>
+    <string name="previous">Предыдущий трек</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="repeat">Повтор</string>
+    <string name="volume">Громкость</string>
+    <string name="position">Позиция</string>
+    <string name="output_phones">Наушники</string>
+    <string name="output_speaker">Колонка</string>
+    <string name="playlist_position">%1$s · %2$d</string>
+
+    <!-- Playlists and queue -->
+    <string name="search_all">Поиск во всех плейлистах</string>
+    <string name="search_playlist">Поиск в плейлисте</string>
+    <string name="clear">Очистить</string>
+    <string name="back">Назад</string>
+    <string name="nothing_found">Ничего не нашлось</string>
+    <string name="nothing_playing">Ничего не играет</string>
+    <string name="playing_now">играет</string>
+    <string name="play_playlist">Включить</string>
+    <plurals name="tracks">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d трека</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="err_not_found">Компьютер не нашёлся. Сервер запущен? Телефон в той же сети?</string>
+    <string name="err_no_server">По адресу %1$s сервера пульта нет</string>
+    <string name="err_busy">На компьютере уже ждёт другое подключение</string>
+    <string name="err_unreachable">Не удалось связаться с компьютером</string>
+    <string name="err_denied">На компьютере отклонили подключение</string>
+    <string name="err_expired">Запрос устарел, попробуй ещё раз</string>
+    <string name="err_revoked">Компьютер отозвал доступ</string>
+    <string name="err_no_access">Нет доступа</string>
+    <string name="err_no_response">Компьютер не отвечает</string>
+</resources>
